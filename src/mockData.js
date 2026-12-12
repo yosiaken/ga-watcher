@@ -1,4 +1,20 @@
-function buildMockDashboard(rangeInput = 7) {
+const EN_MOCK_LABELS = {
+  '410928301': { name: 'Main Brand Website', account: 'Core Websites' },
+  '410928302': { name: 'Global E-Commerce Store', account: 'E-Commerce' },
+  '410928303': { name: 'Tech & Engineering Blog', account: 'Media & Content' },
+  '410928304': { name: 'Japan Regional Portal', account: 'Regional Sites' },
+  '410928305': { name: 'Cloud SaaS App Portal', account: 'Core Websites' },
+  '410928306': { name: 'Lifestyle Magazine', account: 'Media & Content' },
+  '410928307': { name: 'Southeast Asia Hub', account: 'Regional Sites' },
+  '410928308': { name: 'Enterprise B2B Solutions', account: 'Core Websites' },
+  '410928309': { name: 'Online Learning Academy', account: 'E-Commerce' },
+  '410928310': { name: 'Help Center & Docs', account: 'Core Websites' },
+  '410928311': { name: 'Seasonal Campaign Landing', account: 'E-Commerce' },
+  '410928312': { name: 'Developer Community Forum', account: 'Media & Content' }
+};
+
+function buildMockDashboard(rangeInput = 7, lang = 'zh') {
+  const isEn = lang === 'en';
   const days = typeof rangeInput === 'object' ? (rangeInput.days || 7) : Number(rangeInput) || 7;
   const endRef = (typeof rangeInput === 'object' && rangeInput.endDate)
     ? new Date(rangeInput.endDate + 'T00:00:00')
@@ -263,18 +279,30 @@ function buildMockDashboard(rangeInput = 7) {
       { channel: 'Paid Search', share: 5.2, sessions: Math.round(totalSessions * 0.052), activeUsers: Math.round(totalActiveUsers * 0.05) }
     ];
 
-    const topPages = [
-      { path: '/', title: `${spec.displayName} - 首頁`, activeUsers: Math.round(totalActiveUsers * 0.42), pageViews: Math.round(totalPageViews * 0.34) },
-      { path: '/products/featured', title: '熱門主打商品與服務總覽', activeUsers: Math.round(totalActiveUsers * 0.24), pageViews: Math.round(totalPageViews * 0.21) },
-      { path: '/blog/2026-guide', title: '2026 年度完整實戰指南與趨勢解析', activeUsers: Math.round(totalActiveUsers * 0.18), pageViews: Math.round(totalPageViews * 0.16) },
-      { path: '/pricing', title: '方案與價格比較', activeUsers: Math.round(totalActiveUsers * 0.12), pageViews: Math.round(totalPageViews * 0.11) },
-      { path: '/about', title: '關於我們與聯絡資訊', activeUsers: Math.round(totalActiveUsers * 0.08), pageViews: Math.round(totalPageViews * 0.07) }
-    ];
+    const enInfo = isEn ? EN_MOCK_LABELS[spec.propertyId] : null;
+    const siteName = enInfo ? enInfo.name : spec.displayName;
+    const accName = enInfo ? enInfo.account : spec.accountName;
+
+    const topPages = isEn
+      ? [
+          { path: '/', title: `${siteName} - Home`, activeUsers: Math.round(totalActiveUsers * 0.42), pageViews: Math.round(totalPageViews * 0.34) },
+          { path: '/products/featured', title: 'Featured Products & Services', activeUsers: Math.round(totalActiveUsers * 0.24), pageViews: Math.round(totalPageViews * 0.21) },
+          { path: '/blog/2026-guide', title: '2026 Complete Guide & Trends', activeUsers: Math.round(totalActiveUsers * 0.18), pageViews: Math.round(totalPageViews * 0.16) },
+          { path: '/pricing', title: 'Plans & Pricing', activeUsers: Math.round(totalActiveUsers * 0.12), pageViews: Math.round(totalPageViews * 0.11) },
+          { path: '/about', title: 'About Us & Contact', activeUsers: Math.round(totalActiveUsers * 0.08), pageViews: Math.round(totalPageViews * 0.07) }
+        ]
+      : [
+          { path: '/', title: `${siteName} - 首頁`, activeUsers: Math.round(totalActiveUsers * 0.42), pageViews: Math.round(totalPageViews * 0.34) },
+          { path: '/products/featured', title: '熱門主打商品與服務總覽', activeUsers: Math.round(totalActiveUsers * 0.24), pageViews: Math.round(totalPageViews * 0.21) },
+          { path: '/blog/2026-guide', title: '2026 年度完整實戰指南與趨勢解析', activeUsers: Math.round(totalActiveUsers * 0.18), pageViews: Math.round(totalPageViews * 0.16) },
+          { path: '/pricing', title: '方案與價格比較', activeUsers: Math.round(totalActiveUsers * 0.12), pageViews: Math.round(totalPageViews * 0.11) },
+          { path: '/about', title: '關於我們與聯絡資訊', activeUsers: Math.round(totalActiveUsers * 0.08), pageViews: Math.round(totalPageViews * 0.07) }
+        ];
 
     return {
       propertyId: spec.propertyId,
-      displayName: spec.displayName,
-      accountName: spec.accountName,
+      displayName: siteName,
+      accountName: accName,
       realtimeUsers: spec.realtime,
       summary: {
         activeUsers: totalActiveUsers,

@@ -162,11 +162,12 @@ const server = http.createServer(async (req, res) => {
 
       const forceRefresh = parsedUrl.searchParams.get('refresh') === '1';
       const forceDemo = parsedUrl.searchParams.get('mode') === 'demo';
+      const langParam = parsedUrl.searchParams.get('lang') === 'en' ? 'en' : 'zh';
       const settings = loadSettings();
 
       if (forceDemo) {
         return sendJson(res, 200, {
-          ...buildMockDashboard(rangeSpec),
+          ...buildMockDashboard(rangeSpec, langParam),
           settings: { hiddenAccounts: [], hiddenProperties: [] }
         });
       }
@@ -175,7 +176,7 @@ const server = http.createServer(async (req, res) => {
       const accessToken = await getValidAccessToken(PORT);
       if (!accessToken || !authStatus.hasAnalyticsScope) {
         // Not authenticated yet or missing analytics scope -> return demo data with authStatus
-        const demoData = buildMockDashboard(rangeSpec);
+        const demoData = buildMockDashboard(rangeSpec, langParam);
         return sendJson(res, 200, {
           ...demoData,
           authStatus,

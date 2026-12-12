@@ -29,10 +29,17 @@ function getCountryFlag(countryCode) {
   return String.fromCodePoint(code.charCodeAt(0) + offset, code.charCodeAt(1) + offset);
 }
 
+function t(key, vars) {
+  return window.I18N ? window.I18N.t(key, vars) : key;
+}
+
 function formatCountryLabel(countryName, countryCode) {
   const flag = getCountryFlag(countryCode);
-  const zh = COUNTRY_NAMES_ZH[countryCode?.toUpperCase()];
-  if (zh) return `${flag} ${zh} (${countryCode})`;
+  const lang = window.I18N ? window.I18N.getLang() : 'zh';
+  if (lang === 'zh') {
+    const zh = COUNTRY_NAMES_ZH[countryCode?.toUpperCase()];
+    if (zh) return `${flag} ${zh} (${countryCode})`;
+  }
   return `${flag} ${countryName}`;
 }
 
@@ -44,7 +51,7 @@ function formatDuration(seconds) {
   const s = Math.round(seconds || 0);
   const mins = Math.floor(s / 60);
   const rem = s % 60;
-  return `${mins}分${String(rem).padStart(2, '0')}秒`;
+  return t('durationFmt', { m: mins, s: String(rem).padStart(2, '0') });
 }
 
 function renderGrowthBadge(val) {
@@ -232,9 +239,9 @@ async function persistSettings() {
 function getRangeDisplayLabel() {
   const d = state.dashboard;
   if (d?.isCustomRange && d.startDate && d.endDate) {
-    return `${d.startDate} ~ ${d.endDate} (${d.days}天)`;
+    return t('rangeCustomFmt', { start: d.startDate, end: d.endDate, days: d.days });
   }
-  return `近 ${d?.days || state.days} 天`;
+  return t('rangeLastDaysFmt', { days: d?.days || state.days });
 }
 
 async function loadDashboard({ refresh = false } = {}) {
@@ -255,6 +262,7 @@ async function loadDashboard({ refresh = false } = {}) {
     }
     if (refresh) params.set('refresh', '1');
     if (state.forceDemo) params.set('mode', 'demo');
+    if (window.I18N) params.set('lang', window.I18N.getLang());
 
     const res = await fetch(`/api/dashboard?${params.toString()}`);
     const data = await res.json();
@@ -306,7 +314,7 @@ function populateAccountFilter() {
   const sites = getVisibleSites();
   const accounts = Array.from(new Set(sites.map(s => s.accountName).filter(Boolean)));
 
-  select.innerHTML = `<option value="ALL">所有帳戶群組 (${sites.length})</option>` +
+  select.innerHTML = `<option value="ALL">${t('allAccounts')} (${sites.length})</option>` +
     accounts.map(acc => {
       const count = sites.filter(s => s.accountName === acc).length;
       return `<option value="${acc}">${acc} (${count})</option>`;
@@ -371,37 +379,40 @@ function renderTopbarAndSummary() {
   const authBtnText = document.getElementById('authBtnText');
 
   if (isLive) {
-    modePill.textContent = `● GA4 已連線 (${data.totalSites} 站)`;
+    modePill.textContent = t('modeLivePill', { n: data.totalSites });
     modePill.className = 'mode-pill live';
-    const email = state.authStatus?.user?.email || 'Google 已授權帳號';
-    subtitle.textContent = `已連結帳號：${email} ${data.fromCache ? '（本地極速快取）' : '（最新即時同步）'}`;
+    const email = state.authStatus?.user?.email || 'Google Account';
+    subtitle.textContent = t('subtitleLive', {
+      email,
+      cache: data.fromCache ? t('cacheLabelHit') : t('cacheLabelFresh')
+    });
     noticeBanner.style.display = 'none';
-    authBtnText.textContent = '帳號與憑證設定';
+    authBtnText.textContent = t('accountSettings');
   } else {
-    modePill.textContent = `預覽展示模式 (${data.totalSites} 站)`;
+    modePill.textContent = t('modeDemoPill', { n: data.totalSites });
     modePill.className = 'mode-pill';
     noticeBanner.style.display = 'flex';
     const noticeText = document.getElementById('noticeText');
     const noticeBtn = document.getElementById('noticeConnectBtn');
 
     if (state.authStatus?.isAuthenticated && !state.authStatus?.hasAnalyticsScope) {
-      subtitle.textContent = `帳號 ${state.authStatus.user?.email || ''} 授權時未勾選 Google Analytics 讀取權限`;
-      noticeText.innerHTML = `⚠️ <strong>缺少 Google Analytics 讀取權限！</strong> 剛剛在 Google 授權畫面中未勾選「<strong>查看及下載您的 Google Analytics (分析) 資料</strong>」核取方塊。請點擊右側按鈕重新授權並打勾 ✅！`;
-      noticeBtn.textContent = '重新授權並勾選權限';
+      subtitle.textContent = t('subtitleMissingScope', { email: state.authStatus.user?.email || '' });
+      noticeText.innerHTML = t('noticeMissingScopeHtml');
+      noticeBtn.textContent = t('noticeReauthBtn');
       noticeBtn.onclick = () => { window.location.href = '/auth/login'; };
-      authBtnText.textContent = '重新授權 GA4';
+      authBtnText.textContent = t('reauthGa4');
     } else if (data.apiError) {
-      subtitle.textContent = `GA4 API 呼叫錯誤：${data.apiError}`;
-      noticeText.innerHTML = `⚠️ <strong>呼叫 GA4 API 時發生錯誤：</strong> ${data.apiError}`;
-      noticeBtn.textContent = '查看設定 / 重新授權';
+      subtitle.textContent = t('subtitleApiError', { err: data.apiError });
+      noticeText.innerHTML = t('noticeApiErrorHtml', { err: data.apiError });
+      noticeBtn.textContent = t('noticeSettingsBtn');
       noticeBtn.onclick = openAuthModal;
-      authBtnText.textContent = '帳號與憑證設定';
+      authBtnText.textContent = t('accountSettings');
     } else {
-      subtitle.textContent = '目前顯示模擬網站流量數據 — 點擊右側按鈕連結你的真實 Google 帳號';
-      noticeText.innerHTML = `目前顯示為 <strong>預覽展示數據（12 個模擬網站）</strong>。點擊右上角「連結 Google 帳號」即可一鍵載入你名下所有真實 GA4 網站！`;
-      noticeBtn.textContent = '立即設定真實 GA4';
+      subtitle.textContent = t('subtitleDemo');
+      noticeText.innerHTML = t('noticeDemoHtml');
+      noticeBtn.textContent = t('noticeConnectBtn');
       noticeBtn.onclick = openAuthModal;
-      authBtnText.textContent = '連結 Google 帳號';
+      authBtnText.textContent = t('connectGoogle');
     }
   }
 
@@ -414,10 +425,10 @@ function renderTopbarAndSummary() {
   const visBtnText = document.getElementById('visibilityBtnText');
   if (visBtn && visBtnText) {
     if (hiddenCount > 0) {
-      visBtnText.textContent = `顯示管理 (已隱藏 ${hiddenCount} 站)`;
+      visBtnText.textContent = t('visibilityHiddenFmt', { n: hiddenCount });
       visBtn.classList.add('btn-has-hidden');
     } else {
-      visBtnText.textContent = '顯示管理';
+      visBtnText.textContent = t('visibilityManage');
       visBtn.classList.remove('btn-has-hidden');
     }
   }
@@ -458,20 +469,24 @@ function renderTopbarAndSummary() {
     return Number((((curr - prev) / prev) * 100).toFixed(1));
   };
 
+  const sitesUnit = t('sitesUnit');
   document.getElementById('totalSitesVal').textContent = hiddenCount > 0
-    ? `${sites.length} / ${allSites.length} 站`
-    : `${sites.length} 站`;
+    ? `${sites.length} / ${allSites.length} ${sitesUnit}`
+    : `${sites.length} ${sitesUnit}`;
   document.getElementById('totalRealtimeVal').textContent = formatNum(totalRealtime);
-  const updatedTime = new Date(data.updatedAt).toLocaleString('zh-TW', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  });
-  document.getElementById('updatedTimeText').textContent = `最後更新：${updatedTime}`;
+  const updatedTime = new Date(data.updatedAt).toLocaleString(
+    window.I18N?.getLang() === 'en' ? 'en-US' : 'zh-TW',
+    {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }
+  );
+  document.getElementById('updatedTimeText').textContent = `${t('lastUpdated')}: ${updatedTime}`;
 
   document.getElementById('totalUsersVal').textContent = formatNum(totalUsers);
   document.getElementById('totalUsersGrowth').outerHTML = `<span id="totalUsersGrowth">${renderGrowthBadge(calcPct(totalUsers, totalPrevUsers))}</span>`;
@@ -504,7 +519,7 @@ function renderSitesGrid(sites) {
   const gridEl = document.getElementById('sitesGrid');
 
   if (sites.length === 0) {
-    gridEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:#94a3b8;">找不到符合篩選條件的網站</div>`;
+    gridEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:#94a3b8;">${t('noMatchingSites')}</div>`;
     return;
   }
 
@@ -525,8 +540,8 @@ function renderSitesGrid(sites) {
             </div>
             <h2 class="card-title" title="${site.displayName}">${site.displayName}</h2>
           </div>
-          <span class="realtime-pill" title="過去 30 分鐘即時活躍人數">
-            <span class="pulse-dot"></span> ${formatNum(site.realtimeUsers)} 在線
+          <span class="realtime-pill">
+            <span class="pulse-dot"></span> ${formatNum(site.realtimeUsers)} ${t('onlineShort')}
           </span>
         </div>
 
@@ -534,7 +549,7 @@ function renderSitesGrid(sites) {
 
         <div class="card-kpis">
           <div class="kpi-item">
-            <span class="kpi-label">活躍訪客</span>
+            <span class="kpi-label">${t('kpiUsers')}</span>
             <div class="kpi-val-row">
               <span class="kpi-val">${formatNum(sum.activeUsers)}</span>
             </div>
@@ -542,7 +557,7 @@ function renderSitesGrid(sites) {
           </div>
 
           <div class="kpi-item">
-            <span class="kpi-label">工作階段</span>
+            <span class="kpi-label">${t('kpiSessions')}</span>
             <div class="kpi-val-row">
               <span class="kpi-val">${formatNum(sum.sessions)}</span>
             </div>
@@ -550,7 +565,7 @@ function renderSitesGrid(sites) {
           </div>
 
           <div class="kpi-item">
-            <span class="kpi-label">總瀏覽量</span>
+            <span class="kpi-label">${t('kpiViews')}</span>
             <div class="kpi-val-row">
               <span class="kpi-val">${formatNum(sum.pageViews)}</span>
             </div>
@@ -560,7 +575,7 @@ function renderSitesGrid(sites) {
 
         <div class="card-sparkline-box">
           <div class="section-mini-header">
-            <span>${getRangeDisplayLabel()} 每日活躍訪客趨勢</span>
+            <span>${t('dailyTrendTitle', { range: getRangeDisplayLabel() })}</span>
             <span>${trendFirst} — ${trendLast}</span>
           </div>
           ${buildSparklineSvg(site.dailyTrend, 'activeUsers', isUp)}
@@ -568,8 +583,8 @@ function renderSitesGrid(sites) {
 
         <div class="card-countries">
           <div class="section-mini-header" style="margin-bottom:2px;">
-            <span>主要訪客來源國家</span>
-            <span>佔比 / 人數</span>
+            <span>${t('topCountriesCard')}</span>
+            <span>${t('shareAndUsers')}</span>
           </div>
           ${topCountries.length > 0 ? topCountries.map(c => `
             <div class="country-row">
@@ -579,7 +594,7 @@ function renderSitesGrid(sites) {
               </div>
               <span class="country-stat">${c.share}% (${formatNum(c.activeUsers)})</span>
             </div>
-          `).join('') : `<div style="font-size:12px;color:#64748b;">尚無國家分布數據</div>`}
+          `).join('') : `<div style="font-size:12px;color:#64748b;">${t('noCountryData')}</div>`}
         </div>
       </article>
     `;
@@ -659,29 +674,29 @@ function openDetailModal(propertyId) {
 
   document.getElementById('modalKpiRow').innerHTML = `
     <div class="detail-kpi-box">
-      <div class="kpi-label">活躍訪客 (Active Users)</div>
+      <div class="kpi-label">${t('detailUsersLabel')}</div>
       <div class="kpi-val-row"><span class="kpi-val">${formatNum(sum.activeUsers)}</span> ${renderGrowthBadge(sum.activeUsersGrowth)}</div>
-      <div class="summary-sub">前週期：${formatNum(sum.prevActiveUsers)}</div>
+      <div class="summary-sub">${t('prevPeriodLabel')}${formatNum(sum.prevActiveUsers)}</div>
     </div>
     <div class="detail-kpi-box">
-      <div class="kpi-label">新訪客數 (New Users)</div>
+      <div class="kpi-label">${t('detailNewUsersLabel')}</div>
       <div class="kpi-val-row"><span class="kpi-val">${formatNum(sum.newUsers)}</span></div>
-      <div class="summary-sub">佔總訪客 ${sum.activeUsers ? Math.round((sum.newUsers / sum.activeUsers) * 100) : 0}%</div>
+      <div class="summary-sub">${t('newUserShareFmt', { pct: sum.activeUsers ? Math.round((sum.newUsers / sum.activeUsers) * 100) : 0 })}</div>
     </div>
     <div class="detail-kpi-box">
-      <div class="kpi-label">工作階段 (Sessions)</div>
+      <div class="kpi-label">${t('detailSessionsLabel')}</div>
       <div class="kpi-val-row"><span class="kpi-val">${formatNum(sum.sessions)}</span> ${renderGrowthBadge(sum.sessionsGrowth)}</div>
-      <div class="summary-sub">前週期：${formatNum(sum.prevSessions)}</div>
+      <div class="summary-sub">${t('prevPeriodLabel')}${formatNum(sum.prevSessions)}</div>
     </div>
     <div class="detail-kpi-box">
-      <div class="kpi-label">總瀏覽量 (Page Views)</div>
+      <div class="kpi-label">${t('detailViewsLabel')}</div>
       <div class="kpi-val-row"><span class="kpi-val">${formatNum(sum.pageViews)}</span> ${renderGrowthBadge(sum.pageViewsGrowth)}</div>
-      <div class="summary-sub">前週期：${formatNum(sum.prevPageViews)}</div>
+      <div class="summary-sub">${t('prevPeriodLabel')}${formatNum(sum.prevPageViews)}</div>
     </div>
     <div class="detail-kpi-box">
-      <div class="kpi-label">互動率 (Engagement Rate)</div>
+      <div class="kpi-label">${t('detailEngagementLabel')}</div>
       <div class="kpi-val-row"><span class="kpi-val">${sum.engagementRate || 0}%</span></div>
-      <div class="summary-sub">平均停留：${formatDuration(sum.avgSessionDuration)}</div>
+      <div class="summary-sub">${t('avgDurationFmt', { dur: formatDuration(sum.avgSessionDuration) })}</div>
     </div>
   `;
 
@@ -692,26 +707,26 @@ function openDetailModal(propertyId) {
     <div class="breakdown-item">
       <div class="breakdown-top">
         <span class="breakdown-title">${formatCountryLabel(c.country, c.countryCode)}</span>
-        <span class="breakdown-val"><strong>${formatNum(c.activeUsers)}</strong> 人 (${c.share}%)</span>
+        <span class="breakdown-val"><strong>${formatNum(c.activeUsers)}</strong> ${t('usersUnit')} (${c.share}%)</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" style="width:${Math.min(100, c.share)}%"></div>
       </div>
     </div>
-  `).join('') || '<div style="color:#64748b;font-size:12px;">無資料</div>';
+  `).join('') || `<div style="color:#64748b;font-size:12px;">${t('noData')}</div>`;
 
   // Channels list
   document.getElementById('modalChannelsList').innerHTML = (site.channels || []).map(ch => `
     <div class="breakdown-item">
       <div class="breakdown-top">
         <span class="breakdown-title">${ch.channel}</span>
-        <span class="breakdown-val"><strong>${formatNum(ch.sessions)}</strong> 工作階段 (${ch.share}%)</span>
+        <span class="breakdown-val"><strong>${formatNum(ch.sessions)}</strong> ${t('sessionsUnit')} (${ch.share}%)</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" style="width:${Math.min(100, ch.share)}%;background:linear-gradient(90deg,#10b981,#34d399);"></div>
       </div>
     </div>
-  `).join('') || '<div style="color:#64748b;font-size:12px;">無資料</div>';
+  `).join('') || `<div style="color:#64748b;font-size:12px;">${t('noData')}</div>`;
 
   // Top Pages list
   const maxPageViews = Math.max(...(site.topPages || []).map(p => p.pageViews || 0), 1);
@@ -721,14 +736,14 @@ function openDetailModal(propertyId) {
       <div class="breakdown-item">
         <div class="breakdown-top">
           <span class="breakdown-title" title="${p.title} (${p.path})">${p.path} <span style="color:#64748b;">— ${p.title}</span></span>
-          <span class="breakdown-val"><strong>${formatNum(p.pageViews)}</strong> 瀏覽</span>
+          <span class="breakdown-val"><strong>${formatNum(p.pageViews)}</strong> ${t('viewsUnit')}</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div>
         </div>
       </div>
     `;
-  }).join('') || '<div style="color:#64748b;font-size:12px;">無資料</div>';
+  }).join('') || `<div style="color:#64748b;font-size:12px;">${t('noData')}</div>`;
 
   document.getElementById('detailModal').style.display = 'flex';
 }
@@ -814,8 +829,11 @@ function renderVisibilityList() {
 
   const visibleCount = allSites.filter(s => !isSiteHidden(s)).length;
   const hiddenCount = allSites.length - visibleCount;
-  document.getElementById('visibilitySummaryText').textContent =
-    `共 ${allSites.length} 個網站：目前顯示 ${visibleCount} 站，已隱藏 ${hiddenCount} 站`;
+  document.getElementById('visibilitySummaryText').textContent = t('visSummaryFmt', {
+    total: allSites.length,
+    visible: visibleCount,
+    hidden: hiddenCount
+  });
 
   // Group sites by accountName
   const groups = new Map();
@@ -874,7 +892,7 @@ function renderVisibilityList() {
             <span class="vis-account-name">${escapeHtml(accName)}</span>
           </span>
           <span class="vis-badge ${isAccHidden ? 'hidden-tag' : ''}">
-            ${isAccHidden ? '整個帳戶已隱藏' : (hiddenInsideCount > 0 ? `${props.length - hiddenInsideCount}/${props.length} 顯示` : `${props.length} 站顯示中`)}
+            ${isAccHidden ? t('visAccountHidden') : (hiddenInsideCount > 0 ? t('visAccountPartialFmt', { shown: props.length - hiddenInsideCount, total: props.length }) : t('visAccountShownFmt', { total: props.length }))}
           </span>
         </label>
         <div class="vis-prop-list">
@@ -1190,6 +1208,24 @@ window.addEventListener('DOMContentLoaded', () => {
     state.forceDemo = false;
     document.getElementById('authModal').style.display = 'none';
     loadDashboard({ refresh: true });
+  });
+
+  // Apply initial i18n translations
+  if (window.I18N) {
+    window.I18N.setLang(window.I18N.getLang());
+  }
+
+  // Language Toggle Button (EN / 繁體中文)
+  document.getElementById('langToggleBtn')?.addEventListener('click', () => {
+    if (!window.I18N) return;
+    const nextLang = window.I18N.getLang() === 'en' ? 'zh' : 'en';
+    window.I18N.setLang(nextLang);
+    if (state.dashboard?.mode === 'demo') {
+      loadDashboard({ refresh: false });
+    } else {
+      populateAccountFilter();
+      renderAll();
+    }
   });
 
   // Initial Load
