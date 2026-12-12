@@ -23,7 +23,7 @@ A **zero-dependency, self-hosted local web dashboard** for monitoring traffic ac
   - Relative ranges (and custom ranges including today) automatically expire after **1 hour** or across midnight; completed historical ranges cache for **24 hours**. Click **Refresh** anytime to force a live sync.
 - **First-Run Setup Wizard & Bilingual UI (EN / 繁體中文)**:
   - Automatically guides you through entering your OAuth Client ID and Client Secret on first run and generates `data/client_secret.json` for you.
-  - Built-in one-click **English / Traditional Chinese** language toggle in the top bar.
+  - Built-in one-click **English / Traditional Chinese** language toggle and **Dark / Light Mode** switch in the top bar.
 
 ---
 

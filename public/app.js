@@ -147,12 +147,18 @@ function buildLargeChartSvg(dailyTrend, metric = 'activeUsers') {
   const linePath = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
   const areaPath = `${linePath} L${points[points.length - 1].x},${padTop + usableH} L${points[0].x},${padTop + usableH} Z`;
 
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const gridStroke = isLight ? '#cbd5e1' : '#26334d';
+  const axisColor = isLight ? '#475569' : '#94a3b8';
+  const dotStroke = isLight ? '#ffffff' : '#0b0f19';
+  const dotLabelColor = isLight ? '#334155' : '#cbd5e1';
+
   // Horizontal grid lines (3 lines)
   const gridLines = [0, 0.5, 1].map(ratio => {
     const y = Number((padTop + usableH * (1 - ratio)).toFixed(1));
     const labelVal = Math.round(minVal + range * ratio);
     return `
-      <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#26334d" stroke-dasharray="4 4" stroke-width="1" />
+      <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="${gridStroke}" stroke-dasharray="4 4" stroke-width="1" />
       <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11">${formatNum(labelVal)}</text>
     `;
   }).join('');
@@ -161,15 +167,15 @@ function buildLargeChartSvg(dailyTrend, metric = 'activeUsers') {
   const step = Math.max(1, Math.ceil(points.length / 10));
   const xLabels = points.map((p, idx) => {
     if (idx % step !== 0 && idx !== points.length - 1) return '';
-    return `<text x="${p.x}" y="${height - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${p.date}</text>`;
+    return `<text x="${p.x}" y="${height - 8}" text-anchor="middle" fill="${axisColor}" font-size="11">${p.date}</text>`;
   }).join('');
 
   const dots = points.map(p => `
     <g class="chart-dot-group">
-      <circle cx="${p.x}" cy="${p.y}" r="4" fill="#3b82f6" stroke="#0b0f19" stroke-width="2">
+      <circle cx="${p.x}" cy="${p.y}" r="4" fill="#3b82f6" stroke="${dotStroke}" stroke-width="2">
         <title>${p.date}: ${formatNum(p.val)}</title>
       </circle>
-      ${points.length <= 14 ? `<text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="#cbd5e1" font-size="10">${formatNum(p.val)}</text>` : ''}
+      ${points.length <= 14 ? `<text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="${dotLabelColor}" font-size="10">${formatNum(p.val)}</text>` : ''}
     </g>
   `).join('');
 
@@ -1208,6 +1214,29 @@ window.addEventListener('DOMContentLoaded', () => {
     state.forceDemo = false;
     document.getElementById('authModal').style.display = 'none';
     loadDashboard({ refresh: true });
+  });
+
+  // Apply initial theme (dark / light)
+  const applyTheme = theme => {
+    const tMode = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', tMode);
+    localStorage.setItem('ga_watcher_theme', tMode);
+    const themeBtn = document.getElementById('themeToggleBtn');
+    if (themeBtn) {
+      themeBtn.textContent = tMode === 'light' ? '🌙' : '☀️';
+    }
+    if (state.selectedSite && document.getElementById('detailModal').style.display === 'flex') {
+      renderModalChart();
+    }
+  };
+
+  const paramTheme = urlParams.get('theme');
+  const savedTheme = localStorage.getItem('ga_watcher_theme');
+  applyTheme(paramTheme === 'light' || paramTheme === 'dark' ? paramTheme : (savedTheme || 'dark'));
+
+  document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    applyTheme(current === 'light' ? 'dark' : 'light');
   });
 
   // Apply initial i18n translations

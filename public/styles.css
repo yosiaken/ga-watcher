@@ -1087,3 +1087,103 @@ a:hover {
   flex-wrap: wrap;
   margin-top: 2px;
 }
+
+/* Light Theme Overrides */
+[data-theme="light"] {
+  --bg-main: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-elevated: #e2e8f0;
+  --border-color: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --up-color: #059669;
+  --up-bg: rgba(16, 185, 129, 0.14);
+  --down-color: #e11d48;
+  --down-bg: rgba(244, 63, 94, 0.12);
+  --warn-color: #b45309;
+  --warn-bg: rgba(245, 158, 11, 0.16);
+}
+
+[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .summary-card,
+[data-theme="light"] .site-card,
+[data-theme="light"] .sites-table-wrap,
+[data-theme="light"] .modal-panel {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .card-kpis,
+[data-theme="light"] .detail-kpi-box,
+[data-theme="light"] .detail-section,
+[data-theme="light"] .detail-col,
+[data-theme="light"] .step-card,
+[data-theme="light"] .vis-account-group,
+[data-theme="light"] .cred-form {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .vis-account-row {
+  background: #eff6ff;
+  border-bottom-color: #dbeafe;
+}
+[data-theme="light"] .vis-account-row:hover {
+  background: #dbeafe;
+}
+[data-theme="light"] .vis-prop-row:hover {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="light"] .sites-table th {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .progress-track {
+  background: #e2e8f0;
+}
+
+[data-theme="light"] .date-input {
+  color-scheme: light;
+}
+
+[data-theme="light"] .realtime-pill {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+[data-theme="light"] .account-tag {
+  color: #1d4ed8;
+}
+
+[data-theme="light"] .global-country-chip strong {
+  color: #1d4ed8;
+}
+
+[data-theme="light"] .copy-box code {
+  color: #0369a1;
+}
+
+[data-theme="light"] .notice-banner {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(37, 99, 235, 0.08));
+}
+
+[data-theme="light"] .btn-has-hidden {
+  color: #b45309 !important;
+  border-color: rgba(180, 83, 9, 0.45) !important;
+}
+
+[data-theme="light"] .modal-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+[data-theme="light"] a {
+  color: #2563eb;
+}
