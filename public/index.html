@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GA-Watcher | 多網站 Google Analytics 流量戰情室</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-badge">GA4</div>
+      <div>
+        <h1 class="app-title">GA-Watcher 流量戰情室</h1>
+        <p class="app-subtitle" id="statusSubtitle">載入中...</p>
+      </div>
+      <span class="mode-pill" id="modePill">載入中</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="period-tabs" id="periodTabs">
+        <button class="period-tab active" data-days="7">近 7 天</button>
+        <button class="period-tab" data-days="14">近 14 天</button>
+        <button class="period-tab" data-days="30">近 30 天</button>
+        <button class="period-tab" data-days="90">近 90 天</button>
+      </div>
+
+      <div class="custom-date-box" id="customDateBox">
+        <input type="date" id="startDateInput" class="date-input" title="開始日期" />
+        <span class="date-sep">~</span>
+        <input type="date" id="endDateInput" class="date-input" title="結束日期" />
+        <button class="btn btn-sm btn-primary" id="applyDateRangeBtn">套用區間</button>
+      </div>
+
+      <button class="btn btn-secondary" id="refreshBtn" title="重新從 GA4 API 抓取最新數據">
+        <span class="icon" id="refreshIcon">↻</span> 更新數據
+      </button>
+
+      <button class="btn btn-primary" id="authBtn">
+        <span>🔑</span> <span id="authBtnText">連結 Google 帳號</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner (e.g., Demo Mode notice or Auth alerts) -->
+  <div class="notice-banner" id="noticeBanner" style="display: none;">
+    <div class="notice-content">
+      <span class="notice-icon">💡</span>
+      <span id="noticeText">目前顯示為 <strong>預覽展示數據（12 個模擬網站）</strong>。點擊右上角「連結 Google 帳號」即可一鍵載入你名下所有真實 GA4 網站！</span>
+    </div>
+    <div class="notice-actions">
+      <button class="btn btn-sm btn-accent" id="noticeConnectBtn">立即設定真實 GA4</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Global Summary KPI Strip -->
+    <section class="summary-grid" id="summaryGrid">
+      <div class="summary-card">
+        <div class="summary-label">管理網站總數 / 即時在線</div>
+        <div class="summary-value-row">
+          <span class="summary-value" id="totalSitesVal">--</span>
+          <span class="realtime-pill"><span class="pulse-dot"></span> <span id="totalRealtimeVal">0</span> 人在線</span>
+        </div>
+        <div class="summary-sub" id="updatedTimeText">最後更新：--</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">全站總活躍訪客 (Active Users)</div>
+        <div class="summary-value-row">
+          <span class="summary-value" id="totalUsersVal">--</span>
+          <span class="growth-badge" id="totalUsersGrowth">--</span>
+        </div>
+        <div class="summary-sub">與前一相同天數週期相比</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">全站總工作階段 (Sessions)</div>
+        <div class="summary-value-row">
+          <span class="summary-value" id="totalSessionsVal">--</span>
+          <span class="growth-badge" id="totalSessionsGrowth">--</span>
+        </div>
+        <div class="summary-sub">與前一相同天數週期相比</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">全站總瀏覽量 (Page Views)</div>
+        <div class="summary-value-row">
+          <span class="summary-value" id="totalViewsVal">--</span>
+          <span class="growth-badge" id="totalViewsGrowth">--</span>
+        </div>
+        <div class="summary-sub">與前一相同天數週期相比</div>
+      </div>
+
+      <div class="summary-card summary-card-wide">
+        <div class="summary-label">全站訪客主要來源國家 Top 5</div>
+        <div class="global-countries-bar" id="globalCountriesList"></div>
+      </div>
+    </section>
+
+    <!-- Filter, Search & Sort Controls -->
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="搜尋網站名稱、群組或 Property ID..." />
+        </div>
+
+        <select id="accountFilter" class="select-control">
+          <option value="ALL">所有帳戶群組</option>
+        </select>
+
+        <button class="btn btn-secondary" id="manageVisibilityBtn" title="選擇要顯示或隱藏的帳戶與網站">
+          <span>👁️</span> <span id="visibilityBtnText">顯示管理</span>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <label class="sort-label" for="sortSelect">排序：</label>
+        <select id="sortSelect" class="select-control">
+          <option value="users_desc">活躍訪客 (高 → 低)</option>
+          <option value="growth_desc">成長幅度 (高 → 低 🔥)</option>
+          <option value="growth_asc">衰退幅度 (低 → 高 📉)</option>
+          <option value="views_desc">總瀏覽量 (高 → 低)</option>
+          <option value="realtime_desc">即時在線人數 (高 → 低)</option>
+          <option value="name_asc">網站名稱 (A → Z)</option>
+        </select>
+
+        <div class="view-toggle">
+          <button class="view-btn active" data-view="grid" title="卡片網格視圖">網格</button>
+          <button class="view-btn" data-view="table" title="緊湊表格視圖">列表</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingState" class="loading-state" style="display: none;">
+      <div class="spinner"></div>
+      <p>正在平行抓取所有網站的 Google Analytics 數據...</p>
+    </div>
+
+    <!-- Sites Grid View -->
+    <section id="sitesGrid" class="sites-grid"></section>
+
+    <!-- Sites Table View -->
+    <section id="sitesTableWrap" class="sites-table-wrap" style="display: none;">
+      <table class="sites-table">
+        <thead>
+          <tr>
+            <th>網站名稱 / Property ID</th>
+            <th>所屬帳戶</th>
+            <th class="num-col">即時在線</th>
+            <th class="num-col">活躍訪客</th>
+            <th class="num-col">訪客漲跌</th>
+            <th class="num-col">工作階段</th>
+            <th class="num-col">瀏覽量</th>
+            <th>近期趨勢</th>
+            <th>前三大來源國家</th>
+          </tr>
+        </thead>
+        <tbody id="sitesTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Site Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" style="display: none;">
+    <div class="modal-panel modal-large">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badges">
+            <span class="account-tag" id="modalAccountTag"></span>
+            <span class="prop-id-tag" id="modalPropIdTag"></span>
+            <span class="realtime-pill"><span class="pulse-dot"></span> <span id="modalRealtime">0</span> 人即時在線</span>
+          </div>
+          <h2 class="modal-title" id="modalSiteTitle">網站名稱</h2>
+        </div>
+        <div class="modal-header-actions">
+          <button class="btn btn-sm btn-secondary" id="modalHideSiteBtn" title="暫時隱藏此網站（隨時可在顯示管理中恢復）">🙈 隱藏此站</button>
+          <button class="modal-close" id="closeDetailModal">&times;</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <!-- Detailed KPI Row -->
+        <div class="detail-kpi-row" id="modalKpiRow"></div>
+
+        <!-- Large Daily Trend Chart -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <h3>每日流量趨勢 (<span id="modalDaysLabel">近 7 天</span>)</h3>
+            <div class="metric-switch" id="chartMetricSwitch">
+              <button class="metric-btn active" data-metric="activeUsers">活躍訪客</button>
+              <button class="metric-btn" data-metric="sessions">工作階段</button>
+              <button class="metric-btn" data-metric="pageViews">瀏覽量</button>
+            </div>
+          </div>
+          <div class="large-chart-container" id="modalLargeChart"></div>
+        </div>
+
+        <!-- 3-Column Breakdown: Countries, Channels, Top Pages -->
+        <div class="detail-columns">
+          <div class="detail-col">
+            <h3>🌍 訪客來源國家 Top 10</h3>
+            <div id="modalCountriesList" class="breakdown-list"></div>
+          </div>
+
+          <div class="detail-col">
+            <h3>📣 流量獲取管道 (Channels)</h3>
+            <div id="modalChannelsList" class="breakdown-list"></div>
+          </div>
+
+          <div class="detail-col">
+            <h3>📄 熱門瀏覽頁面 Top 10</h3>
+            <div id="modalPagesList" class="breakdown-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google OAuth Setup Modal -->
+  <div class="modal-backdrop" id="authModal" style="display: none;">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">🔑 連結 Google Analytics (OAuth 2.0)</h2>
+          <p class="modal-subtitle">授權一次即可自動讀取你 Google 帳號下所有 10+ 個網站資源</p>
+        </div>
+        <button class="modal-close" id="closeAuthModal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="auth-status-box" id="authStatusBox"></div>
+
+        <div class="setup-steps">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h4>在 Google Cloud 啟用兩個免費 API</h4>
+              <p>前往 <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener">Google Cloud API 程式庫</a>，搜尋並啟用：</p>
+              <ul>
+                <li><strong>Google Analytics Admin API</strong>（自動抓取網站清單用）</li>
+                <li><strong>Google Analytics Data API</strong>（抓取流量與國家報表用）</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h4>建立 OAuth 用戶端 ID（網頁應用程式）</h4>
+              <p>前往 <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">憑證 (Credentials) 頁面</a> → 點擊「建立憑證」→「OAuth 用戶端 ID」：</p>
+              <ul>
+                <li>應用程式類型選擇「<strong>網頁應用程式 (Web application)</strong>」</li>
+                <li>在「<strong>已授權的重新導向 URI</strong>」加入以下網址：</li>
+              </ul>
+              <div class="copy-box">
+                <code id="redirectUriCode">http://localhost:3456/auth/callback</code>
+                <button class="btn btn-sm btn-secondary" id="copyRedirectBtn">複製</button>
+              </div>
+              <p style="margin-top:6px;">若 OAuth 同意畫面處於「測試中」，請記得將自己的 Gmail 加入「<strong>測試使用者 (Test Users)</strong>」（不需送交 Google 驗證）。</p>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h4>填寫憑證資訊（自動產生 client_secret.json）並登入</h4>
+
+              <div class="cred-tabs" id="credModeTabs">
+                <button type="button" class="cred-tab active" data-cred-tab="form">✏️ 填寫表單自動產生（推薦）</button>
+                <button type="button" class="cred-tab" data-cred-tab="upload">📁 直接上傳 JSON 檔</button>
+              </div>
+
+              <!-- Mode A: Guided Form -->
+              <form id="credForm" class="cred-form">
+                <div class="form-group">
+                  <label for="clientIdInput">用戶端 ID (Client ID) <span class="req">*</span></label>
+                  <input type="text" id="clientIdInput" placeholder="例如：1234567890-xxxx.apps.googleusercontent.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="clientSecretInput">用戶端密鑰 (Client Secret) <span class="req">*</span></label>
+                  <input type="password" id="clientSecretInput" placeholder="例如：GOCSPX-xxxxxxxxxxxx" required />
+                </div>
+                <div class="form-group">
+                  <label for="projectIdInput">Google Cloud 專案 ID (選填)</label>
+                  <input type="text" id="projectIdInput" placeholder="例如：my-ga-dashboard（留空預設 ga-watcher）" />
+                </div>
+                <div class="cred-form-footer">
+                  <button type="submit" class="btn btn-secondary" id="saveCredFormBtn">💾 儲存並自動產生 client_secret.json</button>
+                  <span id="credFormStatus" class="upload-hint">自動儲存至 data/client_secret.json</span>
+                </div>
+              </form>
+
+              <!-- Mode B: Upload JSON -->
+              <div class="upload-zone" id="uploadZone" style="display: none;">
+                <input type="file" id="secretFileInput" accept=".json,application/json" style="display: none;" />
+                <button type="button" class="btn btn-secondary" id="selectFileBtn">📁 選擇下載的 JSON 憑證檔</button>
+                <span id="uploadStatusText" class="upload-hint">系統會自動儲存至 data/client_secret.json</span>
+              </div>
+
+              <div class="auth-action-row">
+                <a href="/auth/login" class="btn btn-primary btn-lg" id="googleLoginLink">
+                  🚀 使用 Google 帳號登入授權
+                </a>
+                <button type="button" class="btn btn-secondary" id="skipSetupBtn" style="display: none;">
+                  先看展示數據
+                </button>
+                <button type="button" class="btn btn-secondary" id="switchDemoBtn" style="display: none;">
+                  切換回預覽展示數據
+                </button>
+                <button type="button" class="btn btn-danger" id="logoutBtn" style="display: none;">
+                  登出並清除憑證快取
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visibility Manager Modal -->
+  <div class="modal-backdrop" id="visibilityModal" style="display: none;">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">👁️ 帳戶與網站顯示管理</h2>
+          <p class="modal-subtitle">取消勾選即可暫時隱藏已停用的帳戶或網站，未來啟用時隨時可重新打勾恢復（不會刪除 GA4 資料）</p>
+        </div>
+        <button class="modal-close" id="closeVisibilityModal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="visibility-toolbar">
+          <div class="search-box" style="min-width: 0; flex: 1;">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="visibilitySearchInput" placeholder="搜尋帳戶或網站名稱..." />
+          </div>
+          <button class="btn btn-sm btn-secondary" id="showAllVisibilityBtn">全部顯示</button>
+        </div>
+        <div class="visibility-summary" id="visibilitySummaryText"></div>
+        <div class="visibility-list" id="visibilityList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
