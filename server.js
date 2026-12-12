@@ -165,7 +165,10 @@ const server = http.createServer(async (req, res) => {
       const settings = loadSettings();
 
       if (forceDemo) {
-        return sendJson(res, 200, { ...buildMockDashboard(rangeSpec), settings });
+        return sendJson(res, 200, {
+          ...buildMockDashboard(rangeSpec),
+          settings: { hiddenAccounts: [], hiddenProperties: [] }
+        });
       }
 
       const authStatus = getAuthStatus(PORT);

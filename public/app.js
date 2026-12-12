@@ -951,6 +951,10 @@ function renderVisibilityList() {
 window.addEventListener('DOMContentLoaded', () => {
   // Check URL params for auth callback feedback
   const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('demo') === '1') {
+    state.forceDemo = true;
+    sessionStorage.setItem('ga_watcher_setup_dismissed', '1');
+  }
   if (urlParams.get('auth_success') === '1') {
     window.history.replaceState({}, '', '/');
   } else if (urlParams.get('auth_error')) {
